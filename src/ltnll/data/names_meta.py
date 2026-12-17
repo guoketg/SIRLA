@@ -29,7 +29,7 @@ DATASET_NAMES_META = {
     "mini_imagenet": "/root/datasets/ltnll/mini_imagenet/names_meta.pkl",
 }
 _BY_CLASS = {10: "cifar10", 50: "webvision50", 100: "cifar100", 101: "food101n"}
-_ENV_VARS = ("M1_NAMES_META", "PALA_NAMES_META", "CATS_NAMES_META")
+_ENV_VARS = ("M1_NAMES_META", "PALA_NAMES_META")
 _WARNED: set[tuple[str, str, str]] = set()
 
 

@@ -120,12 +120,6 @@ def load_image_encoder(
     """
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
 
-    # **E13 骨干对照**：LTNLL 主流（RoLT/HAR/DULL/RCAL）全是 ResNet 家族从头训。
-    # 这里返回兼容接口的 ResNet（feature_dim + forward→[B,D]），preprocess 用不到故返回 None。
-    if str(backbone).lower().startswith("resnet"):
-        from .resnet import build_resnet_cifar
-        return build_resnet_cifar(backbone, device=device), None
-
     model, preprocess = load_clip(backbone, device=device, design_details=design_details)
 
     encoder = CLIPImageEncoder(model).to(device).eval()
@@ -157,7 +151,7 @@ def load_image_encoder(
 #   否则残差流类型改变、与基线在后续 op 上舍入分歧（破坏 step0 逐位恒等）。
 # ============================================================================
 
-_VIT_MODS = ("none", "winattn_r", "zap", "mlpagg", "lastvit")
+_VIT_MODS = ("none", "winattn_r", "zap", "mlpagg")
 
 
 def _sdpa_fp32(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
@@ -278,40 +272,6 @@ def _install_mlpagg(visual: nn.Module) -> list[str]:
     return [f"transformer.resblocks.{i}(hook)" for i in ids] + ["agg_proj"]
 
 
-def _install_lastvit(visual: nn.Module) -> list[str]:
-    """A1 LaSt-ViT 训练版（CVPR26 arXiv 2602.22394）：频域稳定度选 patch 聚合 + 零门控并联。
-
-    hook 末层 resblock 输出 [L,B,W] → 切 CLS → `.float()`（**FFT 不支持 bf16**）→
-    `lastvit_aggregate`（K=W、σ=√W 官方口径）得 [B,W] → 复用预训练 ln_post/proj
-    （非零 ⇒ dL/dg ≠ 0，防 mlpagg 教训的双零死锁）→ `f0 + g*feat`，g=0 保 step0 恒等。
-    """
-    from ..tools.lastvit_probe import lastvit_aggregate  # 函数内 lazy import（tools 无反向依赖）
-
-    res = getattr(visual, "transformer", None)
-    if res is None or not hasattr(res, "resblocks"):
-        raise ValueError("lastvit 需要 CLIP ViT（visual.transformer）")
-    cap: dict = {}
-
-    def _cap(_mod, _inp, out) -> None:
-        cap["tok"] = out  # (L,B,W)；保梯度（full 微调下骨干可训）
-
-    res.register_forward_hook(_cap)
-    visual.lastvit_g = nn.Parameter(torch.zeros(1))  # 唯一零初始化点
-    orig_forward = visual.forward
-
-    def wrapped(x: torch.Tensor) -> torch.Tensor:
-        f0 = orig_forward(x)
-        tok = cap["tok"].permute(1, 0, 2)  # → (B,L,W)
-        agg = lastvit_aggregate(tok[:, 1:, :].float())  # 切 CLS；[B,W]
-        if getattr(visual, "proj", None) is not None:
-            feat = visual.ln_post(agg) @ visual.proj
-        else:
-            feat = visual.ln_post(agg)
-        return f0 + (visual.lastvit_g * feat).to(f0.dtype)
-
-    visual.forward = wrapped
-    return ["transformer(hook)", "lastvit_g"]
-
 
 def apply_vit_mod(encoder: nn.Module, mod: str, zap_prompts: int = 8) -> list[str]:
     """按 prd/vit.md §一 注入结构魔改，返回被触碰的子模块名列表。
@@ -321,7 +281,6 @@ def apply_vit_mod(encoder: nn.Module, mod: str, zap_prompts: int = 8) -> list[st
     - `winattn_r` / `zap`：改绑**后 6 层**的 forward（实例级 MethodType，
       类定义与权重文件不动），前 6 层与骨干其余部分逐位不变。
     - `mlpagg`：包一层 `visual.forward`（hook 采特征 + 零初始化投影并联）。
-    - `lastvit`：包一层 `visual.forward`（LaSt-ViT 频域选 patch 聚合 + 零门控并联）。
     - `none`：什么都不做（默认，保证与既有配方逐位一致）。
 
     注入后把**新建参数对象**收进 `visual._vitmod_params`（A0 依据，10-08 裁定）：
@@ -359,8 +318,8 @@ def apply_vit_mod(encoder: nn.Module, mod: str, zap_prompts: int = 8) -> list[st
                 blk.zap_g = nn.Parameter(torch.zeros(1))  # 唯一门控零初始化点
                 blk.forward = MethodType(_block_forward_zap, blk)
             touched.append(f"transformer.resblocks.{i}")
-    else:  # mlpagg / lastvit
-        touched = (_install_mlpagg(visual) if mod == "mlpagg" else _install_lastvit(visual))
+    else:  # mlpagg
+        touched = _install_mlpagg(visual)
 
     visual._vit_mod = mod
     # A0：收集新建参数（差集 = 支路门控/投影）供 train.py 拆 --vitmod-lr 独立参数组

@@ -180,44 +180,39 @@ def parse_args(argv=None) -> argparse.Namespace:
     # DeFT 复现（NeurIPS-24, arXiv:2409.19696）—— 独立基线，默认值 = 官方
     # config/PEFT/cifar100N.yaml。两段式 = 两次 run：--hooks deft（Phase-1）
     # → --hooks deft_phase2 --deft-mask <同路径>（Phase-2，新模型从头训）。
-    p.add_argument("--deft-n-ctx", type=int, default=16, help="正/负可学 context 长度 N_CTX")
-    p.add_argument("--deft-warmup-ratio", type=float, default=0.5, help="warmup 占比（官方 5/10）")
-    p.add_argument("--deft-text-scale", type=float, default=100.0, help="文本 logit 温度 1/0.07")
-    p.add_argument("--deft-prompt-lr", type=float, default=0.03, help="pos/neg context 的 SGD lr")
-    p.add_argument("--deft-momentum", type=float, default=0.9)
-    p.add_argument("--deft-weight-decay", type=float, default=5e-4)
-    p.add_argument("--deft-init-std", type=float, default=0.02, help="context 初始化 std")
-    p.add_argument("--deft-names-meta", default="/root/datasets/cifar/cifar-100-python/meta",
-                   help="类名表（与 PALA 同口径）")
-    p.add_argument("--deft-mask", default="", help="Phase-1 写 / Phase-2 读的判净掩码 .pt")
-    p.add_argument("--no-deft-verbose", dest="deft_verbose", action="store_false",
-                   help="关掉 DeFT 每轮打印")
+
+
+
+
+
+
+
+
+
+
 
     # DKAF 复现（AAAI-26）—— 独立基线，默认值 = 官方 config/PEFT/cifar100N.yaml
     # （真实人类噪声：warmup=5/10）。三阶段 = 两次 run：
     # --hooks dkaf（Phase 1+2，落盘 --dkaf-refined）→ --hooks dkaf_phase3 --dkaf-refined <pt>。
-    p.add_argument("--dkaf-n-ctx", type=int, default=16, help="正/负可学 context 长度 N_CTX")
-    p.add_argument("--dkaf-n-neg", type=int, default=10, help="负 prompt 分支数 num_negatives")
-    p.add_argument("--dkaf-text-scale", type=float, default=100.0, help="文本 logit 温度 1/0.07")
-    p.add_argument("--dkaf-mix-alpha", type=float, default=0.5, help="文本/视觉概率融合权重 α")
-    p.add_argument("--dkaf-warmup-ratio", type=float, default=0.5, help="warmup 占比（官方 5/10）")
-    p.add_argument("--dkaf-p-clean-ema", type=float, default=0.7, help="p_clean EMA 动量")
-    p.add_argument("--dkaf-margin-scale", type=float, default=9.0, help="类自适应 margin 的 m_scale")
-    p.add_argument("--dkaf-prompt-lr", type=float, default=0.03, help="正/负 context 的 SGD lr")
-    p.add_argument("--dkaf-momentum", type=float, default=0.9)
-    p.add_argument("--dkaf-weight-decay", type=float, default=5e-4)
-    p.add_argument("--dkaf-init-std", type=float, default=0.02, help="context 初始化 std")
-    p.add_argument("--dkaf-tau0", type=float, default=0.1, help="Phase-2 自适应阈值 τ0")
-    p.add_argument("--dkaf-tau-beta", type=float, default=0.2, help="Phase-2 阈值 β")
-    p.add_argument("--dkaf-tau-min", type=float, default=0.02, help="Phase-2 阈值下限")
-    p.add_argument("--dkaf-high-conf-tau", type=float, default=0.85, help="σ 统计的高置信阈值")
-    p.add_argument("--dkaf-lambda2", type=float, default=-1.0, help="Phase-3 KL 权重；<0 = 按官方规则自动")
-    p.add_argument("--dkaf-names-meta", default="/root/datasets/cifar/cifar-100-python/meta",
-                   help="类名表（与 DeFT 同口径；CIFAR-10 传 batches.meta）")
-    p.add_argument("--dkaf-refined", default="",
-                   help="Phase-1/2 写 / Phase-3 读的精炼结果 .pt（留空 = <run_dir>/dkaf_refined.pt）")
-    p.add_argument("--no-dkaf-verbose", dest="dkaf_verbose", action="store_false",
-                   help="关掉 DKAF 每轮打印")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     # M1 超参（默认 = prd/paper/archive/10-hyperparam-sourcing.md §6/§7 裁定值）
     p.add_argument("--m1-warmup-ratio", type=float, default=0.4, help="RoLT：warmup 约 总轮数 40%%")
@@ -269,81 +264,71 @@ def parse_args(argv=None) -> argparse.Namespace:
                    help="v2 类自适应 LA 强度：none=全局 τ（旧行为）；size=τ_c∝类样本量；"
                         "inv_size=τ_c∝1/类样本量（尾类放大、头类收缩）")
     # RLA 基线复现超参（AAAI-25；见 methods/rla.py）
-    p.add_argument("--rla-warmup-ratio", type=float, default=0.4, help="RLA warm-up 占总轮数比例（原文未给 → 用本项目统一值 0.4）")
-    p.add_argument("--rla-alpha", type=float, default=0.9, help="RLA Eq.6 类频 EMA 平滑系数")
-    p.add_argument("--rla-tau", type=float, default=1.0, help="RLA Eq.7 中 log p* 的系数（原文=1.0）")
-    p.add_argument("--no-rla-inv-freq", dest="rla_inv_freq_reweight", action="store_false",
-                   help="关掉 RLA 的『GMM 前按类频倒数重加权 loss』（关掉即退化为原始 GMM）")
-    p.add_argument("--no-rla-verbose", dest="rla_verbose", action="store_false", help="关掉 RLA 每轮打印")
+
+
+
+
+
 
     # ProtoClean 基线复现超参（TCSVT-25；见 methods/protoclean.py）
-    p.add_argument("--protoclean-beta", type=float, default=0.0, help="Eq.3 b_j 平滑因子（原文 Fig.11 扫 {0,0.9,0.95,0.98}）")
-    p.add_argument("--protoclean-gamma", type=float, default=0.5, help="Eq.4 熵正则系数（原文未给值）")
-    p.add_argument("--protoclean-ema-alpha", type=float, default=0.9, help="§4.3 原型 EMA 的 alpha")
-    p.add_argument("--protoclean-sinkhorn-iters", type=int, default=100, help="Sinkhorn 迭代数")
-    p.add_argument("--protoclean-chunk", type=int, default=0, help="OT 求解范围：0=全量（推荐，见 methods/protoclean.py 工程注意）；>0=分块")
-    p.add_argument("--protoclean-warmup-ratio", type=float, default=0.0, help="筛选起始前 warm-up 轮比例（原文 Stage-1 约等于已预训练，取 0）")
-    p.add_argument("--protoclean-min-keep", type=float, default=0.05, help="安全阀：X 占比低于此值则本轮不筛")
-    p.add_argument("--no-protoclean-verbose", dest="protoclean_verbose", action="store_false", help="关掉 ProtoClean 每轮打印")
 
-    p.add_argument("--rcal-warmup-ratio", type=float, default=0.4, help="RCAL 校准前的 warm-up 轮比例（原文 Stage-2 建立在已预训练编码器上；本项目 LoRA 随机初始化 → 0.4）")
-    p.add_argument("--rcal-lof-k", type=int, default=20, help="RCAL 逐类 LOF 的邻居数（原文未给；LOF 原论文默认 20）")
-    p.add_argument("--rcal-lof-thresh", type=float, default=0.0, help="RCAL LOF 离群绝对阈值（>阈值为离群）；0=自适应 MAD 稳健 3σ（原文未给阈值，推荐 0）")
-    p.add_argument("--rcal-lof-mad-scale", type=float, default=3.0, help="RCAL 自适应 LOF 阈值中的 MAD 倍数")
-    p.add_argument("--rcal-lof-min-keep", type=float, default=0.2, help="RCAL 每类 LOF 最低保留比例（安全阀）")
-    p.add_argument("--rcal-q", type=int, default=3, help="RCAL 尾类借用的头类数（原文 §4.2：q=3）")
-    p.add_argument("--rcal-gamma", type=float, default=0.5, help="RCAL 头类统计置信度 γ（原文未给值）")
-    p.add_argument("--rcal-alpha", type=float, default=1e-3, help="RCAL 协方差扰动 α·1（原文未给值）")
-    p.add_argument("--rcal-head-frac", type=float, default=0.5, help="RCAL 头类判定阈值：按样本量降序累计占比（原文 §4.2：0.5）")
-    p.add_argument("--rcal-tau", type=float, default=1.0, help="RCAL 教师 softmax 温度")
-    p.add_argument("--rcal-blend", type=float, default=1.0,
-                   help="RCAL 噪声硬标 与 恢复分布软标(教师) 的混合比。**默认 1.0 = 教师完全不参与**，"
-                        "原样本分支与论文一致（硬噪声标 + mixup）；<1 才启用『教师替代采样分支』这一改写（见 methods/rcal.py）")
-    p.add_argument("--rcal-ridge", type=float, default=1e-3, help="RCAL 共享协方差求逆的 ridge")
-    p.add_argument("--rcal-prior", default="uniform", choices=["uniform", "noisy"], help="RCAL 教师先验：uniform=平衡采样（原文）/ noisy=噪声类频")
-    p.add_argument("--rcal-normalize", dest="rcal_normalize", action="store_true", help="RCAL 特征做 L2 归一化（原文未归一化；默认关）")
-    p.add_argument("--rcal-refresh-every", type=int, default=0, help="RCAL 每隔几轮重扫重估（0=只校准一次，与原文 Alg.1 一致）")
-    p.add_argument("--rcal-beta", type=float, default=0.1, help="RCAL Eq.2 的距离正则强度 β=0.1（原文 §5 扫 {0.1..0.5} 未给单值 → 取偏小值防早期不稳，待扫）")
-    p.add_argument("--rcal-mixup-alpha", type=float, default=1.0, help="RCAL §3.4 mixup 的 Beta(α,α) 参数（原文未给 → mixup 原论文默认 1.0=均匀插值）")
-    p.add_argument("--no-rcal-lreg", dest="rcal_use_lreg", action="store_false", help="关掉 Eq.2 的 β·Lreg（保真度消融行）")
-    p.add_argument("--no-rcal-mixup", dest="rcal_use_mixup", action="store_false", help="关掉 §3.4 的 mixup（保真度消融行）")
-    p.add_argument("--no-rcal-verbose", dest="rcal_verbose", action="store_false", help="关掉 RCAL 打印")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     # ---- OTP（m1_m2_ternary）：开放集三分净化 ----
-    p.add_argument("--ternary-warmup-ratio", type=float, default=0.4,
-                   help="OTP 启动轮比例（与 M1 默认一致）")
-    p.add_argument("--ternary-min-gmm", type=int, default=20,
-                   help="逐类 GMM 最小类样本数（不足则保守判干净）")
-    p.add_argument("--ternary-em-iters", type=int, default=30)
-    p.add_argument("--ternary-var-floor", type=float, default=1e-4)
-    p.add_argument("--ternary-ood-loss-weight", type=float, default=0.0,
-                   help="OOD 桶样本的 CE 权重（默认 0：不参与训练目标）")
-    p.add_argument("--ternary-aha-lambda", type=float, default=0.0,
-                   help="R-AHA 头锚定权重（0=关闭）")
-    p.add_argument("--ternary-aha-alpha", type=float, default=0.5,
-                   help="R-AHA 稀有度指数：尾类权重 ∝ pi_c^(-alpha)")
-    p.add_argument("--ternary-aha-wmin", type=float, default=0.0)
-    p.add_argument("--ternary-min-clean-frac", type=float, default=0.05)
-    p.add_argument("--no-ternary-verbose", dest="ternary_verbose", action="store_false",
-                   help="关掉 OTP 每轮打印")
+
+
+
+
+
+
+
+
+
+
     p.add_argument("--m2-tau-adapt-floor", type=float, default=0.3,
                    help="v2 的 g_c 下限（最不可靠类仍保留 τ·floor）")
 
     # ---- LIOND（AAAI-24）：原文五项损失，系数均为 1（Eq.8）----
-    p.add_argument("--liond-warmup-epochs", type=int, default=2,
-                   help="LIOND warmup 轮数；原文 30/300，20ep 预算按同比例取 2")
-    p.add_argument("--liond-knn-k", type=int, default=30, help="LIOND iMRF 的 K（原文 30）")
-    p.add_argument("--liond-alpha", type=float, default=0.05, help="LIOND iMRF 平滑系数 α（原文 0.05）")
-    p.add_argument("--liond-beta", type=float, default=3.0, help="LIOND iMRF 距离系数 β（原文 3）")
-    p.add_argument("--liond-gamma", type=float, default=0.5, help="LIOND iMRF fitness 系数 γ（原文 0.5）")
-    p.add_argument("--liond-mrf-iters", type=int, default=2)
-    p.add_argument("--liond-mrf-lambda", type=float, default=1.0)
-    p.add_argument("--liond-eps-l", type=float, default=1.0, help="LIOND 参考集低分位 ε_l（原文 1%%）")
-    p.add_argument("--liond-eps-h", type=float, default=1.0, help="LIOND 参考集高分位 ε_h（原文 1%%）")
-    p.add_argument("--liond-tau", type=float, default=0.3, help="LIOND SupCon/InsCon 温度 τ（原文 0.3）")
-    p.add_argument("--liond-omega", type=float, default=0.99, help="LIOND mean-teacher 预测 EMA ω（原文 0.99）")
-    p.add_argument("--liond-mixup-alpha", type=float, default=1.0, help="LIOND mixup Beta 参数（原文未给，取 mixup 默认 1）")
-    p.add_argument("--no-liond-verbose", dest="liond_verbose", action="store_false")
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     # 参照内化 RI（methods/ri.py；hooks m1_m2_ri）
     p.add_argument("--noise-mae", action="store_true",
@@ -412,18 +397,16 @@ def parse_args(argv=None) -> argparse.Namespace:
                    help="RI 起始轮占比（之前不做；判净掩码需 M1 稳定）")
 
     # SoREL 复现超参（CVPR Findings 2026，非顶会正文；仅诊断，不进 ECAI 主表/正文。见 methods/sorel.py）
-    p.add_argument("--sorel-banc-c", type=float, default=6.0, help="SoREL Eq.3 的 c（原文 c=6）")
-    p.add_argument("--sorel-banc-weight", type=float, default=0.2, help="BANC 项权重（原文 L_S1=(1−α)L_con+α·L_BANC 的 α=0.2；无 in-loop L_con ⇒ 直接取 α）")
-    p.add_argument("--sorel-rarity-sigma", type=float, default=0.2, help="SoREL Eq.7 稀有度高斯 σ（原文 0.2）")
-    p.add_argument("--sorel-warmup-ratio", type=float, default=0.4, help="软标翻新的起始轮比例（⚠️ 原文 Stage-2 在 200ep Stage-1 之后 → 统一 0.4）")
-    p.add_argument("--no-sorel-banc", dest="sorel_use_banc", action="store_false", help="关掉 BANC 损失项（消融）")
-    p.add_argument("--no-sorel-refurbish", dest="sorel_use_refurbish", action="store_false", help="关掉软标翻新（消融）")
-    p.add_argument("--sorel-experts", dest="sorel_experts", action="store_true", default=True,
-                   help="SoREL Eq.8–10 三专家（共享骨干 + 3 头：CE / +log n_k / +log n_k²）；默认开")
-    p.add_argument("--no-sorel-experts", dest="sorel_experts", action="store_false",
-                   help="退回单头 lite（只做 BANC + 软标翻新，便于复现旧数字 / 消融）")
-    p.add_argument("--sorel-freq-ema", type=float, default=0.9, help="Eq.11 软标类频的 EMA 衰减")
-    p.add_argument("--no-sorel-verbose", dest="sorel_verbose", action="store_false", help="关掉 SoREL 打印")
+
+
+
+
+
+
+
+
+
+
 
     # 原创 RACT（methods/ract.py；hooks m1_m2_ract）—— 稀有度自适应锚定 + 置信度门控容错
     p.add_argument("--ract-aha-lambda", type=float, default=0.0, help="R-AHA 头锚定权重（0=关闭）")
@@ -446,130 +429,117 @@ def parse_args(argv=None) -> argparse.Namespace:
 
     # TGD 超参（本项目自研：文本几何判噪 + 语义翻新，2026-10-26；见 methods/tgd.py）
     # ⚠️ 全部为"中性默认"，**一次都没有扫过**；做对照时须与基线逐字相同，只差 --hooks。
-    p.add_argument("--tgd-text-tau", type=float, default=20.0, help="文本相似度温度 τ（未扫；与 PALA α=10 同量级）")
-    p.add_argument("--tgd-model-weight", type=float, default=0.5, help="双证据几何融合里模型侧权重 λ（warmup 后）")
-    p.add_argument("--tgd-warmup-ratio", type=float, default=0.2, help="前这一比例的轮数只用文本证据（λ=0）")
-    p.add_argument("--tgd-flag-quantile", type=float, default=0.3, help="逐类判脏分位：每类 q 最低的这一比例记为脏")
-    p.add_argument("--tgd-refurb-strength", type=float, default=1.0, help="翻新强度 s（μ=(1−q)·s）")
-    p.add_argument("--tgd-keep-floor", type=float, default=0.10, help="翻新目标里原标签保留下限（防塌）")
-    p.add_argument("--tgd-names-meta", default="/root/datasets/cifar/cifar-100-python/meta",
-                   help="类名来源（CIFAR-100 meta；换数据集须同步）")
-    p.add_argument("--tgd-prompt", default="a photo of a {}.", help="文本原型 prompt 模板")
-    p.add_argument("--no-tgd-verbose", dest="tgd_verbose", action="store_false", help="关掉 TGD 每轮打印")
+
+
+
+
+
+
+
+
+
 
     # consreg 一致性正则超参（批二，2026-09-20；见 methods/consreg.py）
-    p.add_argument("--consreg-threshold", type=float, default=0.8, help="弃标集判据：M1a 判噪且 NCM 置信 < 阈值 → 弃标 + 强视图一致性")
+
     # ⚠️ 2026-09-21 修：dest 必须显式写死为 `consreg_lambda_cr`。
     #    原写法 `--consreg-lambda` 推出的 dest=consreg_lambda → 去前缀得 `lambda`，
     #    与 ConsRegConfig 的字段名 `lambda_cr` 对不上 ⇒ **参数被静默丢弃**（恒取默认 1.0），
     #    导致上一轮 λ 扫描（0.5 / 2.0）与 λ=1.0 逐位相同、整条 λ 轴等于没扫。
-    p.add_argument("--consreg-lambda-cr", "--consreg-lambda", dest="consreg_lambda_cr",
-                   type=float, default=1.0, help="一致性损失权重 λ_cr")
-    p.add_argument("--no-consreg-soft", dest="consreg_soft", action="store_false", help="用硬伪标（argmax + one-hot，FixMatch 原版；默认 soft 分布）")
-    p.add_argument("--no-consreg-verbose", dest="consreg_verbose", action="store_false", help="关掉 consreg 每轮打印（弃标集规模 / L_cr）")
+
+
+
 
     # DSS 基线复现超参（CVPR-26；见 methods/dss.py）
-    p.add_argument("--dss-warmup-ratio", type=float, default=0.4, help="DSS 选择器 warm-up 轮比例（⚠️ 原文只说'几个 epoch'未给数）")
-    p.add_argument("--dss-ema-lambda", type=float, default=0.99, help="DSS 的 p'(y) EMA 动量（原文 0.99）")
-    p.add_argument("--dss-mk-alpha", type=float, default=0.10, help="DSS Mann-Kendall 趋势检验显著性水平（原文 0.10）")
-    p.add_argument("--dss-mk-window", type=int, default=10, help="⚠️ MK 检验窗口轮数（原文未给；20ep 预算下取 10）")
-    p.add_argument("--dss-target-prior", default="class", choices=["uniform", "class"],
-                   help="MDA 的目标边缘：uniform=原文正文（类平衡基准）/ class=原文附录 8.1（长尾，把均匀换成估计类先验）")
-    p.add_argument("--dss-min-keep", type=float, default=0.05, help="安全阀：选择率低于此值则本轮全选（防 loss 恒 0）")
-    p.add_argument("--no-dss-verbose", dest="dss_verbose", action="store_false", help="关掉 DSS 打印")
+
+
+
+
+
+
+
 
     # Unlocker 基线复现超参（NeurIPS-25；见 methods/unlocker.py）
-    p.add_argument("--unlocker-tau0", type=float, default=1.0, help="logit 调整强度 tau 的初值（原文 1.0）")
-    p.add_argument("--unlocker-eta-tau", type=float, default=0.1, help="tau 的 lr（原文 0.1，150ep 降 10 倍；20ep 口径不降）")
-    p.add_argument("--unlocker-beta", type=float, default=0.9, help="alpha 的 EMA 衰减 beta（原文 0.9）")
-    p.add_argument("--unlocker-warmup-ratio", type=float, default=0.15, help="tau 优化启动轮比例（原文 30/~200 epoch）")
-    p.add_argument("--unlocker-q", type=float, default=0.5, help="D_bc 取 clean 中干净置信度 top q%%（⚠️ 原文未给出）")
-    p.add_argument("--unlocker-select", default="gmm", choices=["gmm", "loss", "argmax"],
-                   help="选净判据：gmm=θ′ 下 per-sample CE 的 2 分量 GMM（对齐 DivideMix）| loss=固定分位 small-loss | argmax=预测==标签")
-    p.add_argument("--unlocker-keep-ratio", type=float, default=0.5, help="select=loss 时的保留率")
-    p.add_argument("--unlocker-p-thresh", type=float, default=0.5, help="修标置信门限：裸 θ 的 max softmax 低于此值不修标")
-    p.add_argument("--unlocker-max-corr", type=float, default=0.5, help="修标比例上限（防自训练正反馈；0/1=不限）")
-    p.add_argument("--unlocker-pi-spread-cap", type=float, default=1.0, help="π 的 log 跨度上限 = 该倍数 × 观测先验跨度（0=不限）")
-    p.add_argument("--unlocker-prior-smooth", type=float, default=1.0, help="π 的 Dirichlet 平滑强度（伪计数 = 该值 × N × 观测先验）")
-    p.add_argument("--unlocker-correct", default="hard", choices=["none", "hard", "soft"], help="噪声样本修正标签的形式")
-    p.add_argument("--unlocker-soft-T", type=float, default=0.5, help="correct=soft 的锐化温度")
-    p.add_argument("--no-unlocker-verbose", dest="unlocker_verbose", action="store_false", help="关掉 Unlocker 打印")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     # 本项目扩展（2026-10-26）：π 外部化 + 平衡边际（仅 --hooks m1_unlocker_ncp / unlocker 生效）
-    p.add_argument("--unlocker-prior-source", default="self", choices=["self", "m1ncp"],
-                   help="pi 的来源：self=原文估计 | m1ncp=我们的净化先验（M1 判净 + NCP 归位）")
-    p.add_argument("--unlocker-balanced-marginal", dest="unlocker_balanced_marginal", action="store_true",
-                   help="Eq.6 的 P̄ 改为逐类（按预测类）等权平均，等价于原文 D_bc 平衡过采样")
+
+
 
     # DaSC 基线复现超参（ECCV-24；见 methods/dasc.py）
-    p.add_argument("--dasc-warmup-ratio", type=float, default=0.3, help="clean 检测启动轮比例（原文 30/100 epoch）")
-    p.add_argument("--dasc-tau-T", type=float, default=0.1, help="DaCC 温度缩放参数（原文 0.1）")
-    p.add_argument("--dasc-phi", type=float, default=1.005, help="D_I 阈值渐进因子（原文 1.005）")
-    p.add_argument("--dasc-min-keep", type=float, default=0.05, help="安全阀：clean 占比低于此值则本轮全判 clean")
-    p.add_argument("--dasc-w-noisy", type=float, default=0.5, help="噪声样本权重（原文不丢样本，在 MixMatch 里继续用）")
-    p.add_argument("--dasc-sharpen-T", type=float, default=0.0, help="噪声样本软伪标签的锐化温度；0=关闭（保留原硬标，只按 --dasc-w-noisy 降权）")
-    p.add_argument("--dasc-bs", default="none", choices=["none", "clean", "all"], help="平衡 softmax 的类频来源（原文用平衡分类头；默认 none = 实测最稳）")
-    p.add_argument("--dasc-bs-scale", type=float, default=1.0, help="log n_k 的缩放（1.0 = 原文 Balanced Softmax）")
-    p.add_argument("--dasc-min-gmm", type=int, default=20, help="类样本数低于此值不拟合 GMM（尾类保护）")
-    p.add_argument("--no-dasc-verbose", dest="dasc_verbose", action="store_false", help="关掉 DaSC 打印")
+
+
+
+
+
+
+
+
+
+
 
     # Fairness Regularizer 基线复现超参（AAAI-26；见 methods/fairreg.py）
-    p.add_argument("--fairreg-theta", type=float, default=1.0, help="公平正则系数 theta（原文默认 1.0，搜索 0~2.0）")
-    p.add_argument("--fairreg-group-mode", default="headtail", choices=["class", "headtail"],
-                   help="子群体划分：class=FR(KNN) N=类数 | headtail=FR(G2) 两组")
-    p.add_argument("--fairreg-group-ratio", type=float, default=5.0, help="G2 的 head:tail 样本量比（原文 ≈5）")
-    p.add_argument("--fairreg-warmup-ratio", type=float, default=0.2, help="正则启动轮比例（⚠️ 原文未给出）")
-    p.add_argument("--fairreg-min-group", type=int, default=2, help="batch 内子群体样本数下限")
-    p.add_argument("--no-fairreg-verbose", dest="fairreg_verbose", action="store_false", help="关掉 FR 打印")
+
+
+
+
+
+
 
     # CARE 基线复现超参（ICML-26；见 methods/care.py）
-    p.add_argument("--care-warmup-ratio", type=float, default=0.2,
-                   help="共识累积启动轮比例（分类头随机初始化，原文无此设定）")
-    p.add_argument("--care-k-power", type=float, default=0.25, help="类自适应 K_c = floor(n_c^power)（原文 1/4）")
-    p.add_argument("--care-k-min", type=int, default=1, help="K_c 下限")
-    p.add_argument("--care-k-max", type=int, default=10, help="K_c 上限（头类保护）")
-    p.add_argument("--care-la-tau", type=float, default=1.0, help="Eq.9 LA 强度")
-    p.add_argument("--care-text-scale", type=float, default=100.0, help="TE 余弦相似度温度")
-    p.add_argument("--care-text-weight", type=float, default=1.0, help="TE 专家权重")
-    p.add_argument("--care-image-weight", type=float, default=1.0, help="IE 专家权重")
-    p.add_argument("--care-label-weight", type=float, default=1.0, help="BE 专家权重")
-    p.add_argument("--care-min-prior", type=float, default=1.0, help="LA 类频下限")
-    p.add_argument("--no-care-text", dest="care_use_text", action="store_false", help="禁用 TE（只跑 IE+BE）")
-    p.add_argument("--no-care-verbose", dest="care_verbose", action="store_false", help="关掉 CARE 打印")
 
-    # SFA 基线复现超参（IJCAI-23；见 methods/sfa.py）
-    p.add_argument("--sfa-warmup-ratio", type=float, default=0.15, help="判选启动轮比例（原文 warm_up=30/200）")
-    p.add_argument("--sfa-beta", type=float, default=0.99, help="质心 EMA 衰减（原文 0.99；20ep 建议 0.9）")
-    p.add_argument("--sfa-phi", type=float, default=1.005, help="选择阈值增长因子（原文 1.005）")
-    p.add_argument("--sfa-p-threshold", type=float, default=0.5, help="GMM 判 clean 的后验阈值（原文 0.5）")
-    p.add_argument("--sfa-sample-rate", type=float, default=1.0, help="类级「用采样质心」的概率（原文 1.0）")
-    p.add_argument("--sfa-min-sel", type=int, default=300, help="类内被阈值选中数 > 此值才做随机采样（原文 300）")
-    p.add_argument("--sfa-min-keep", type=float, default=0.05, help="安全阀：clean 占比低于此值则本轮全判 clean")
-    p.add_argument("--sfa-w-noisy", type=float, default=0.5, help="噪声样本权重（原文不丢样本，在 MixMatch 里继续用）")
-    p.add_argument("--sfa-bs", default="clean", choices=["none", "clean", "all"], help="平衡 logit 的类频来源")
-    p.add_argument("--sfa-bs-scale", type=float, default=1.0, help="log n_k 的缩放（1.0 = 原文 Balanced Softmax）")
-    p.add_argument("--sfa-min-gmm", type=int, default=20, help="类样本数低于此值不拟合 GMM（尾类保护）")
-    p.add_argument("--no-sfa-verbose", dest="sfa_verbose", action="store_false", help="关掉 SFA 打印")
 
-    # IBC（methods/ibc.py；默认 = 全量：Eq.3–13 三专家）
-    p.add_argument("--ibc-warmup-ratio", type=float, default=0.15, help="判选/软标启动轮比例")
-    p.add_argument("--ibc-beta", type=float, default=0.9, help="类原型 EMA 衰减（20ep 建议 0.9）")
-    p.add_argument("--ibc-min-gmm", type=int, default=20, help="类样本数低于此值不拟合 GMM（尾类保护）")
-    p.add_argument("--ibc-w-noisy", type=float, default=0.5, help="判噪样本的 loss 权重")
-    p.add_argument("--ibc-lambda", dest="ibc_lam", type=float, default=0.5, help="Eq.9 的 δ（概率重分配强度）")
-    p.add_argument("--ibc-neighbors", type=int, default=5, help="lite 路径（--no-ibc-experts）的近邻类数 K")
-    p.add_argument("--ibc-ips-k", type=int, default=12, help="Eq.8 的 IPS top-k（⚠️ 原文未给值）")
-    p.add_argument("--ibc-realloc-temp", type=float, default=0.07, help="lite 路径近邻权重 softmax 温度")
-    p.add_argument("--ibc-experts", dest="ibc_experts", action="store_true", default=True,
-                   help="三专家（Eq.10–12）：共享骨干 + 3 头（head/medium/tail）")
-    p.add_argument("--no-ibc-experts", dest="ibc_experts", action="store_false",
-                   help="退回 lite（单头：仅 GMM 判选 + 软标，消融用）")
-    p.add_argument("--ibc-expert-temp", type=float, default=1.0,
-                   help="Eq.11–12 的 log n_k / log n_k² 偏置系数（1.0 = 原文）")
-    p.add_argument("--ibc-soft-freq-ema", type=float, default=0.9, help="Eq.13 软标类频的 EMA 衰减")
-    p.add_argument("--ibc-min-keep", type=float, default=0.05, help="安全阀：判噪比例过高则本轮放弃")
-    p.add_argument("--ibc-em-iters", type=int, default=30, help="逐类二分量 GMM 的 EM 迭代数")
-    p.add_argument("--ibc-var-floor", type=float, default=1e-4, help="GMM 方差下限（防塌缩）")
-    p.add_argument("--no-ibc-verbose", dest="ibc_verbose", action="store_false", help="关掉 IBC 打印")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     # 评估
     p.add_argument("--eval-every", type=int, default=1)

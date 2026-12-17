@@ -41,8 +41,17 @@ from types import MethodType
 import torch
 import torch.nn.functional as F
 
+from ..data.names_meta import checked_names_meta, read_class_names
 from ..utils import save_json
-from .cats import load_class_names
+
+
+def load_class_names(meta_path: str, num_classes: int, *, manifest: str | None = None) -> list[str]:
+    """Resolve class names via names_meta; auto-correct a wrong-sized meta by manifest/class count."""
+    path = checked_names_meta(meta_path, num_classes, manifest=manifest)
+    names = read_class_names(path)
+    if len(names) != int(num_classes):
+        raise RuntimeError(f"类名数 {len(names)} != num_classes {num_classes}（{path}）")
+    return names
 
 __all__ = ["patch_train", "load_text_prototypes", "_pala_forward"]
 
@@ -63,7 +72,7 @@ def load_text_prototypes(
 ) -> torch.Tensor:
     """CLIP 类名文本原型 `T [C, d]`（float32，L2 归一，留在 `device` 上）。
 
-    与 `cats.py::CATS._ensure` / `pala_probe.py` 逐字同口径：`a photo of a {name}.`。
+    prompt 口径：`a photo of a {name}.`。
     用完即删文本模型、`empty_cache`（只借 text 分支算一次常数，不影响后续训练显存）。
     `names` 非空时直接用它（离线分析用数据集自带类名，避免依赖训练期的 `M1_NAMES_META`）。
     视觉骨干不是 CLIP 时（如 ResNet 从头训），用 `text_backbone` 显式指定借哪套 CLIP 文本塔；
