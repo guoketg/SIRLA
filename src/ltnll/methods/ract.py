@@ -1,26 +1,11 @@
-"""ract.py —— RACT：稀有度自适应锚定 + 置信度门控容错（原创，2026-11-22）。
+"""RACT：稀有度自适应头锚定（R-AHA）+ 置信度门控容错（C-GBANC）。
 
-# 动机（为什么不是照搬 HA/BANC）
+- R-AHA: L = λ·Σ_c w_c·(1−cos(W_c,T_c)), w_c=(π̂_c)^(−α)/Σ(π̂)^(−α)，π̂ 取净化类频；
+  α>0 尾类权重大，α=0 退化为均匀 HA。SIRLA 采用此轴（ract_banc_weight=0）。
+- C-GBANC: L = c·w·mean_i g_i·(1−p̂_ȳ)，门控 g_i 由 M1 的 anchor_ev 给出，噪声样本强容错；
+  gate=none 退化为原 BANC。默认关闭。
 
-当前最优栈 HA(CPT镜像) + BANC(SoREL镜像) 有两个"一刀切"缺陷：
-1. **HA 对所有类等权**：`mean_c (1−cos(W_c,T_c))` —— 但 NCM 诊断早已证明尾类头权重漂移最严重
-   （few 54.70→2.67），头类样本多、数据本身已约束住。**均匀锚定 = 头类过度约束（many −2.05）、
-   尾类约束不足**。
-2. **BANC 对所有样本等权**：`c·mean(1−p̂_ȳ)` —— 但 M1 已给出逐样本判噪证据 anchor_ev。
-   干净样本标签可信，不该被推离标签；噪声样本才需要容错。**均匀容错 = 伤害干净样本**。
-
-# RACT：两个自适应轴（均为原创，无顶会对应）
-
-**R-AHA（Rarity-Adaptive Head Anchoring）**：
-    L_R-AHA = λ · Σ_c w_c · (1 − cos(W_c, T_c)),  w_c = (π̂_c)^(−α) / Σ(π̂)^(−α)
-  π̂ 用净化类频（class_counts，M2 同口径）；α>0 尾类权重大、头类小。α=0 退化为原 HA。
-
-**C-GBANC（Confidence-Gated BANC）**：
-    L_C-GBANC = c·w · mean_i g_i · (1 − p̂_{ȳ_i}),  g_i = σ((ev_i − μ)/τ) 或二值 clean 反
-  ev_i = M1 的 anchor_ev（到 T_y 的余弦距离，越大越疑似噪声），按 batch 内均值/标准差归一化；
-  门控让高证据（噪声）样本强容错、低证据（干净）样本弱容错。gate=1 退化为原 BANC。
-
-两者都只在 warmup 后施加（M1 证据/头权重此时才可信），默认全关，旧 run 逐位一致。
+两者仅在 warmup 后施加。
 """
 
 from __future__ import annotations
