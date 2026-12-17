@@ -1,6 +1,6 @@
 # SIRLA
 
-Official code for **SIRLA** (ICME 2027): purified label-frequency correction for noisy long-tailed recognition, on a frozen CLIP ViT-B/16 backbone with an AdapterFormer tuner.
+Code for **SIRLA**: purified label-frequency correction for noisy long-tailed recognition, on a frozen CLIP ViT-B/16 backbone with an AdapterFormer tuner.
 
 ## Method
 
